@@ -1,90 +1,83 @@
-import { useEffect } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
-import { delay, getProducts, maybeFail, searchProducts } from './src/api/products';
-import { formatPrice } from './src/api/normalize';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CartScreen } from './src/screens/CartScreen';
+import { ProductDetailScreen } from './src/screens/ProductDetailScreen';
+import { ProductListScreen } from './src/screens/ProductListScreen';
+import type { RootStackParamList } from './src/types';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+function HeaderCartButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={8}
+      accessibilityRole="button"
+      accessibilityLabel="Open cart"
+      style={({ pressed }) => [styles.cartButton, pressed && styles.cartButtonPressed]}
+    >
+      <Text style={styles.cartButtonText}>Cart</Text>
+    </Pressable>
+  );
+}
 
 export default function App() {
-  useEffect(() => {
-    let cancelled = false;
-
-    async function verifyFakeApi() {
-      const delayStart = Date.now();
-      await delay();
-      if (cancelled) return;
-      console.log('[Phase 1] delay() waited ms:', Date.now() - delayStart);
-
-      let failCount = 0;
-      for (let i = 0; i < 14; i++) {
-        try {
-          maybeFail();
-        } catch {
-          failCount++;
-        }
-      }
-      console.log(`[Phase 1] maybeFail() failed ${failCount}/14 times`);
-
-      const pageStart = Date.now();
-      try {
-        const page1 = await getProducts(1);
-        if (cancelled) return;
-        const ids = page1.items.map((p) => p.id);
-        const dupes = ids.filter((id, idx) => ids.indexOf(id) !== idx);
-        console.log('[Phase 2] getProducts(1):', {
-          ms: Date.now() - pageStart,
-          count: page1.items.length,
-          hasMore: page1.hasMore,
-          missingImages: page1.items.filter((p) => !p.hasImage).length,
-          nullPrices: page1.items.filter((p) => p.price === null).length,
-          duplicateIdsInPage1: dupes,
-          formattedSample: page1.items.slice(0, 5).map((p) => ({
-            id: p.id,
-            price: formatPrice(p.price),
-            hasImage: p.hasImage,
-          })),
-        });
-      } catch (err) {
-        console.log('[Phase 1] getProducts(1) simulated failure:', (err as Error).message);
-      }
-
-      for (const query of ['m', 'MILK']) {
-        const searchStart = Date.now();
-        try {
-          const results = await searchProducts(query);
-          if (cancelled) return;
-          console.log(`[Phase 1] searchProducts("${query}"):`, {
-            ms: Date.now() - searchStart,
-            count: results.length,
-            sample: results.slice(0, 3).map((p) => p.name),
-          });
-        } catch (err) {
-          console.log(
-            `[Phase 1] searchProducts("${query}") simulated failure:`,
-            (err as Error).message,
-          );
-        }
-      }
-    }
-
-    verifyFakeApi();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      <NavigationContainer>
+        <StatusBar style="dark" />
+        <Stack.Navigator
+          initialRouteName="ProductList"
+          screenOptions={{
+            headerStyle: { backgroundColor: '#FFFFFF' },
+            headerTintColor: '#0F172A',
+            headerTitleStyle: { fontWeight: '600' },
+          }}
+        >
+          <Stack.Screen
+            name="ProductList"
+            component={ProductListScreen}
+            options={({ navigation }) => ({
+              title: 'Groceries',
+              headerRight: () => (
+                <HeaderCartButton onPress={() => navigation.navigate('Cart')} />
+              ),
+            })}
+          />
+          <Stack.Screen
+            name="ProductDetail"
+            component={ProductDetailScreen}
+            options={{ title: 'Product Details' }}
+          />
+          <Stack.Screen
+            name="Cart"
+            component={CartScreen}
+            options={{ title: 'Cart' }}
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
+  cartButton: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#166534',
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  cartButtonPressed: {
+    opacity: 0.75,
+  },
+  cartButtonText: {
+    color: '#166534',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

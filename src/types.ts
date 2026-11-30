@@ -17,3 +17,9 @@ export interface ProductsPage {
   items: Product[];
   hasMore: boolean;
 }
+
+export type RootStackParamList = {
+  ProductList: undefined;
+  ProductDetail: { product?: Product } | undefined;
+  Cart: undefined;
+};
