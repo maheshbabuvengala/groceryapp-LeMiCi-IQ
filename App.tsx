@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
 import { delay, getProducts, maybeFail, searchProducts } from './src/api/products';
+import { formatPrice } from './src/api/normalize';
 
 export default function App() {
   useEffect(() => {
@@ -29,13 +30,18 @@ export default function App() {
         if (cancelled) return;
         const ids = page1.items.map((p) => p.id);
         const dupes = ids.filter((id, idx) => ids.indexOf(id) !== idx);
-        console.log('[Phase 1] getProducts(1):', {
+        console.log('[Phase 2] getProducts(1):', {
           ms: Date.now() - pageStart,
           count: page1.items.length,
           hasMore: page1.hasMore,
-          nullImages: page1.items.filter((p) => p.image === null).length,
+          missingImages: page1.items.filter((p) => !p.hasImage).length,
           nullPrices: page1.items.filter((p) => p.price === null).length,
           duplicateIdsInPage1: dupes,
+          formattedSample: page1.items.slice(0, 5).map((p) => ({
+            id: p.id,
+            price: formatPrice(p.price),
+            hasImage: p.hasImage,
+          })),
         });
       } catch (err) {
         console.log('[Phase 1] getProducts(1) simulated failure:', (err as Error).message);

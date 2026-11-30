@@ -1,4 +1,5 @@
-import { Product, ProductsPage } from '../types';
+import { Product, ProductsPage, RawProduct } from '../types';
+import { normalize } from './normalize';
 
 export const PAGE_SIZE = 20;
 const TOTAL_PRODUCTS = 200;
@@ -67,8 +68,8 @@ const DUPLICATE_ID_PAIRS: ReadonlyArray<readonly [number, number]> = [
   [145, 185],
 ];
 
-function buildCatalog(): Product[] {
-  const products: Product[] = [];
+function buildCatalog(): RawProduct[] {
+  const products: RawProduct[] = [];
 
   for (let i = 0; i < TOTAL_PRODUCTS; i++) {
     const baseName = BASE_GROCERIES[i % BASE_GROCERIES.length];
@@ -98,7 +99,7 @@ function buildCatalog(): Product[] {
   return products;
 }
 
-const RAW_PRODUCTS: readonly Product[] = buildCatalog();
+const RAW_PRODUCTS: readonly RawProduct[] = buildCatalog();
 
 function randomDelayMs(): number {
   return Math.floor(Math.random() * (MAX_DELAY_MS - MIN_DELAY_MS + 1)) + MIN_DELAY_MS;
@@ -128,13 +129,14 @@ export async function getProducts(page: number = 1): Promise<ProductsPage> {
     return { items: [], hasMore: false };
   }
 
+  const normalized = normalize(RAW_PRODUCTS);
   const safePage = Math.floor(page);
   const start = (safePage - 1) * PAGE_SIZE;
   const end = start + PAGE_SIZE;
 
   return {
-    items: RAW_PRODUCTS.slice(start, end).map((item) => ({ ...item })),
-    hasMore: end < RAW_PRODUCTS.length,
+    items: normalized.slice(start, end),
+    hasMore: end < normalized.length,
   };
 }
 
@@ -149,7 +151,7 @@ export async function searchProducts(query: string): Promise<Product[]> {
   }
 
   const lowerQuery = trimmed.toLowerCase();
-  return RAW_PRODUCTS.filter((product) =>
+  return normalize(RAW_PRODUCTS).filter((product) =>
     product.name.toLowerCase().includes(lowerQuery),
-  ).map((item) => ({ ...item }));
+  );
 }
